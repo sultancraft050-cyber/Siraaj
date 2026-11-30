@@ -1,0 +1,78 @@
+{% load i18n static %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f172a"><link rel="manifest" href="/manifest.webmanifest">
+  <title>Siraaj | Accessible Elderly Mode & Offline Card</title>
+  <style>
+    :root { font-family: system-ui,sans-serif; color-scheme: light; --ink:#0f172a; --line:#e2e8f0; --red:#b42318; }
+    body { margin:0; background:#f8fafc; color:#0f172a; }
+    main { max-width:720px; margin:auto; padding:1rem; }
+    .card { background:white; border-radius:1rem; padding:1rem; margin:1rem 0; box-shadow:0 2px 12px #0f172a18; }
+    button { min-height:48px; border:1px solid var(--line); border-radius:.75rem; padding:.75rem 1rem; font-weight:700; cursor:pointer; background:#fff; color:var(--ink); }
+    button:focus-visible { outline:4px solid #f4b740; outline-offset:2px; }
+    .primary { background:var(--ink); color:white; border-color:var(--ink); } .danger { background:var(--red); color:white; border-color:var(--red); }
+    .muted { color:#64748b; } .status { padding:.75rem; border-radius:.75rem; background:#f1f5f9; }
+    body.high-contrast { background:#000; color:#fff; } body.high-contrast .card { background:#111; color:#fff; } body.high-contrast .muted { color:#eee; }
+    body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    @media (min-width:600px) { body.large-text { font-size:1.2rem; } }
+  </style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <h1>Siraaj | سراج</h1><p><button id="large-text">A+</button> <button id="high-contrast">Contrast</button> <button id="reduced-motion">Reduce motion</button></p>
+  <p class="muted">{% if LANGUAGE_CODE == 'ar' %}السلامة وتنسيق المجموعة والإرشادات الأساسية.{% else %}Safety, group coordination, and essential guidance.{% endif %}</p>
+  <section class="card" aria-labelledby="offline-title"><h2 id="offline-title">{% if LANGUAGE_CODE == 'ar' %}بطاقة الطوارئ دون اتصال{% else %}Offline emergency card{% endif %}</h2>
+    <div id="offline-card-details" class="status" aria-live="polite">{% if LANGUAGE_CODE == 'ar' %}جار تحميل بطاقة الرحلة…{% else %}Loading your trip card…{% endif %}</div>
+    <img id="offline-qr" alt="Siraaj safety QR" style="display:none;max-width:150px;margin:.75rem auto">
+    <p>{% if LANGUAGE_CODE == 'ar' %}خدمات الطوارئ: 997 إسعاف · 998 إنقاذ · 911 أمن وعام{% else %}Emergency services: 997 medical · 998 rescue · 911 security/general{% endif %}</p>
+    <p><a href="tel:997">997 {% if LANGUAGE_CODE == 'ar' %}إسعاف{% else %}Medical{% endif %}</a> · <a href="tel:998">998 {% if LANGUAGE_CODE == 'ar' %}إنقاذ{% else %}Rescue{% endif %}</a> · <a href="tel:911">911 {% if LANGUAGE_CODE == 'ar' %}أمن/عام{% else %}Security/general{% endif %}</a></p>
+    <p>{% if LANGUAGE_CODE == 'ar' %}يتم وضع بلاغ الطوارئ في قائمة الانتظار عند عدم الاتصال، ويظهر غير مُسلّم حتى يؤكد الخادم الاستلام.{% else %}Your SOS is queued when offline and is marked undelivered until the server confirms receipt.{% endif %}</p>
+    <button class="danger" id="sos-button">{% if LANGUAGE_CODE == 'ar' %}وضع البلاغ في الانتظار{% else %}Queue SOS{% endif %}</button>
+  </section>
+  <section class="card"><h2>{% if LANGUAGE_CODE == 'ar' %}مشاركة الرحلة{% else %}Trip sharing{% endif %}</h2><p id="sharing-status" class="status">{% if LANGUAGE_CODE == 'ar' %}جار التحميل…{% else %}Loading…{% endif %}</p>
+    <label><input id="consent" type="checkbox"> {% if LANGUAGE_CODE == 'ar' %}أوافق صراحة على مشاركة الموقع طوال الرحلة حتى انتهائها.{% else %}I explicitly consent to trip-wide location sharing until my trip ends.{% endif %}</label>
+    <button class="primary" id="enable-sharing">{% if LANGUAGE_CODE == 'ar' %}تفعيل المشاركة{% else %}Enable sharing{% endif %}</button>
+    <button id="revoke-sharing">{% if LANGUAGE_CODE == 'ar' %}إيقاف المشاركة{% else %}Stop sharing{% endif %}</button>
+  </section>
+  <section class="card"><h2>{% if LANGUAGE_CODE == 'ar' %}المجموعة{% else %}Group{% endif %}</h2><div id="members" class="status">{% if LANGUAGE_CODE == 'ar' %}يظهر أعضاء المجموعة فقط أثناء وجود موافقة فعالة لديهم.{% else %}Group members appear only while they have active consent.{% endif %}</div></section>
+</main>
+<script>
+const isArabic = document.documentElement.lang.startsWith('ar');
+const uiText = isArabic ? {notSharing:'غير مفعّلة', enabledUntil:'مفعّلة حتى', noMembers:'لا يوجد أعضاء وافقوا على المشاركة', explicitConsent:'الموافقة الصريحة مطلوبة.', sosQueued:'تم وضع البلاغ في الانتظار؛ لن يُسلّم حتى تعود الشبكة.', noActiveGroup:'لا توجد مجموعة نشطة', noLeader:'لا يوجد قائد', tripUnavailable:'تفاصيل الرحلة غير متاحة', qrCached:'بطاقة الأمان محفوظة محلياً على هذا الجهاز.'} : {notSharing:'Not sharing', enabledUntil:'Enabled until', noMembers:'No consented members', explicitConsent:'Explicit consent is required.', sosQueued:'SOS queued; it is not delivered until connectivity returns.', noActiveGroup:'No active group', noLeader:'No leader', tripUnavailable:'Trip details unavailable', qrCached:'QR safety card cached privately on this device.'};
+const csrf = document.cookie.split('; ').find(x => x.startsWith('csrftoken='))?.split('=')[1] || '';
+const jsonHeaders = {'Content-Type':'application/json','X-CSRFToken':csrf};
+const vapidPublicKey = '{{ vapid_public_key|escapejs }}';
+function urlBase64ToUint8Array(base64){ const padding='='.repeat((4-base64.length%4)%4); const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0))); }
+async function registerPush(){ if(!vapidPublicKey || !('PushManager' in window) || !('serviceWorker' in navigator)) return; const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidPublicKey)}); await api('/accounts/api/push/subscribe/',{method:'POST',headers:jsonHeaders,body:JSON.stringify({subscription:sub.toJSON(),device_label:navigator.userAgent.slice(0,100)})}); }
+async function api(url, options={}) { const r=await fetch(url,{credentials:'same-origin',...options}); return r.json(); }
+const dbPromise = new Promise((resolve,reject)=>{ const r=indexedDB.open('siraaj-offline',1); r.onupgradeneeded=()=>r.result.createObjectStore('outbox',{keyPath:'id'}); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+async function queueItem(item){ const db=await dbPromise; await new Promise((ok,fail)=>{const tx=db.transaction('outbox','readwrite');tx.objectStore('outbox').put(item);tx.oncomplete=ok;tx.onerror=()=>fail(tx.error);}); }
+async function queuedItems(){ const db=await dbPromise; return new Promise((ok,fail)=>{const tx=db.transaction('outbox');const r=tx.objectStore('outbox').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);}); }
+async function removeQueued(id){ const db=await dbPromise; db.transaction('outbox','readwrite').objectStore('outbox').delete(id); }
+document.querySelector('#large-text').onclick=()=>document.body.classList.toggle('large-text');
+document.querySelector('#high-contrast').onclick=()=>document.body.classList.toggle('high-contrast');
+document.querySelector('#reduced-motion').onclick=()=>document.body.classList.toggle('reduced-motion');
+async function flushOutbox(){ for(const item of await queuedItems()){ if(item.type!=='SOS') continue; const send=async(pos)=>{ if(!pos) return; const p={...item.payload,lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy_meters:pos.coords.accuracy}; const result=await api('/safety/api/trigger-sos/',{method:'POST',headers:jsonHeaders,body:JSON.stringify(p)}); if(result.incident_id) await removeQueued(item.id); }; if(navigator.geolocation) navigator.geolocation.getCurrentPosition(send,()=>{}, {enableHighAccuracy:true,timeout:10000,maximumAge:5000}); } }
+function renderOfflineCard(data) {
+  if (!data?.name) return;
+  localStorage.setItem('siraaj-offline-card', JSON.stringify(data));
+  const t=data.trip||{};
+  document.querySelector('#offline-card-details').innerHTML = `<strong>${data.name||'Pilgrim'}</strong><br>${data.group_name||uiText.noActiveGroup} · ${data.leader_name||uiText.noLeader} <a href="tel:${data.leader_phone||''}">${data.leader_phone||''}</a><br><span class="muted">${t.ends_at ? `${isArabic ? 'تنتهي الرحلة' : 'Trip ends'} ${new Date(t.ends_at).toLocaleString()}` : uiText.tripUnavailable}</span>${data.medical ? `<br><span>${isArabic ? 'إتاحة/طبي' : 'Accessibility/medical'}: ${[data.medical.condition,data.medical.wheelchair?(isArabic?'دخول للكراسي المتحركة':'wheelchair access'):''].filter(Boolean).join(', ')}</span>` : ''}<br><span class="muted">${uiText.qrCached}</span>`;
+  const qr=document.querySelector('#offline-qr'); if(data.qr_image){qr.src=data.qr_image;qr.style.display='block';}
+}
+function restoreOfflineCard(){ try { const data=JSON.parse(localStorage.getItem('siraaj-offline-card')||'null'); if(data) renderOfflineCard(data); } catch(e){} }
+async function refresh() {
+  const card=await api('/api/offline-card/'); if(card.name) renderOfflineCard(card);
+  const t=await api('/api/trip/current');
+  const s=await api('/api/trip/location-sharing/status');
+  document.querySelector('#sharing-status').textContent=s.enabled ? `${uiText.enabledUntil} ${s.expires_at}` : uiText.notSharing;
+  if(t.trip?.group_id){ const m=await api(`/api/groups/${t.trip.group_id}/live-members/`); document.querySelector('#members').textContent = m.members?.map(x=>`${x.name}: ${x.last_seen|| (isArabic?'غير معروف':'not seen')}`).join(' · ') || uiText.noMembers; }
+}
+document.querySelector('#enable-sharing').onclick=async()=>{ if(!document.querySelector('#consent').checked){alert(uiText.explicitConsent);return;} await api('/api/trip/location-sharing/enable',{method:'POST',headers:jsonHeaders,body:JSON.stringify({consent_given:true,consent_version:'phase-a-1'})}); refresh(); };
+document.querySelector('#revoke-sharing').onclick=async()=>{await api('/api/trip/location-sharing/revoke',{method:'POST',headers:jsonHeaders,body:'{}'});refresh();};
+document.querySelector('#sos-button').onclick=async()=>{ const id=crypto.randomUUID(); await queueItem({id,type:'SOS',payload:{category:'GENERAL',idempotency_key:id}}); if(navigator.onLine) flushOutbox(); alert(uiText.sosQueued); };
+window.addEventListener('online',flushOutbox); restoreOfflineCard(); if('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').then(reg=>{reg.sync?.register('siraaj-outbox'); registerPush().catch(()=>{});}); navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='flush-outbox') flushOutbox();}); refresh().catch(()=>restoreOfflineCard());
+</script>
+</body></html>

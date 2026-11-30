@@ -1,0 +1,11 @@
+{
+  "provider": "protomaps-local",
+  "source_build_date": "20261031",
+  "bbox": [39.75, 21.30, 40.10, 21.50],
+  "minzoom": 10,
+  "maxzoom": 15,
+  "archive": "makkah.pmtiles",
+  "sha256": "75f4c59ef64617bdcfdb89d4f0ed604a51e602280099b94677e76c9d1e53eecd",
+  "style_version": "makkah-local-v1",
+  "attribution": "© OpenStreetMap contributors · Protomaps"
+}

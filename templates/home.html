@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+
+{% block title %}{% if LANGUAGE_CODE == 'ar' %}سراج | رفيق ويب لسلامة وترابط مجموعات المعتمرين والحجاج{% else %}Siraaj | Consent-Based Web Companion for Pilgrim Groups{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <section class="p-4 p-lg-5 rounded-4 bg-white border shadow-sm mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-dark-subtle text-dark fw-bold px-3 py-2 rounded-pill mb-3">
+                    <i class="bi bi-shield-check me-1"></i>
+                    {% if LANGUAGE_CODE == 'ar' %}متوافق مع نظام حماية البيانات الشخصية السعودي (PDPL) · بدون تثبيت تطبيق{% else %}Saudi PDPL Trip-Bound Consent · Zero App Installation{% endif %}
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    {% if LANGUAGE_CODE == 'ar' %}أبقِ مجموعتك متصلة وآمنة في مكة المكرمة بخصوصية كاملة.{% else %}Keep your pilgrim group safe and connected in Makkah with full privacy.{% endif %}
+                </h1>
+                <p class="lead text-muted mb-4">
+                    {% if LANGUAGE_CODE == 'ar' %}يجمع «سراج» بين مشاركة الموقع المؤقتة المرتبطة بالرحلة (LocationShareGrant)، وبطاقة QR لإنقاذ التائهين وكبار السن دون تطبيق، وخريطة ثنائية الأبعاد لنقاط الالتقاء الموثقة، واتصال فوري بأرقام الطوارئ 911 و997 و998.{% else %}Siraaj pairs revocable trip-tied location sharing (LocationShareGrant), zero-install QR bystander rescue with an accessible Elderly Mode, a self-hosted 2D meeting-point map, and unblocked one-tap 911 / 997 / 998 dialing.{% endif %}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'zones:live_map' %}" class="btn btn-dark btn-lg px-4 rounded-pill fw-bold">
+                        <i class="bi bi-map me-1"></i> {% if LANGUAGE_CODE == 'ar' %}افتح خريطة مكة 2D{% else %}Open 2D Makkah Map{% endif %}
+                    </a>
+                    <a href="{% url 'groups:my_group' %}" class="btn btn-outline-dark btn-lg px-4 rounded-pill fw-bold">
+                        <i class="bi bi-people me-1"></i> {% if LANGUAGE_CODE == 'ar' %}سلامة مجموعتي{% else %}My Group Safety{% endif %}
+                    </a>
+                    <a href="{% url 'pwa_shell' %}" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fw-bold">
+                        <i class="bi bi-universal-access-circle me-1"></i> {% if LANGUAGE_CODE == 'ar' %}وضع كبار السن (/app/){% else %}Elderly Mode (/app/){% endif %}
+                    </a>
+                    <button type="button" onclick="openEmergencyModal()" class="btn btn-danger btn-lg px-4 rounded-pill fw-bold">
+                        <i class="bi bi-telephone-outbound-fill me-1"></i> {% if LANGUAGE_CODE == 'ar' %}طوارئ 911 / 997 / 998{% else %}911 / 997 / 998 SOS{% endif %}
+                    </button>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="p-4 rounded-4 bg-light border">
+                    <h5 class="fw-bold mb-3">{% if LANGUAGE_CODE == 'ar' %}ركائز سراج الأربع{% else %}Four Core Contributions{% endif %}</h5>
+                    <ul class="list-unstyled d-flex flex-column gap-3 mb-0 small">
+                        <li><i class="bi bi-check2-circle text-success fw-bold me-1"></i> <strong>{% if LANGUAGE_CODE == 'ar' %}موافقة موقع مؤقتة:{% else %}PDPL Trip Consent:{% endif %}</strong> {% if LANGUAGE_CODE == 'ar' %}تنتهي تلقائياً مع إيقاف فوري بنقرة واحدة.{% else %}Auto-expiring LocationShareGrant with instant HTTP 403 revocation.{% endif %}</li>
+                        <li><i class="bi bi-check2-circle text-success fw-bold me-1"></i> <strong>{% if LANGUAGE_CODE == 'ar' %}بطاقة QR للتائهين:{% else %}Zero-Install QR Rescue:{% endif %}</strong> {% if LANGUAGE_CODE == 'ar' %}تعمل بالكاميرا مع وضع كبار السن (48px / A+).{% else %}Camera-scannable badge paired with 48 px / A+ Elderly Mode.{% endif %}</li>
+                        <li><i class="bi bi-check2-circle text-success fw-bold me-1"></i> <strong>{% if LANGUAGE_CODE == 'ar' %}طوارئ بلا حواجز:{% else %}Unblocked 911/997/998:{% endif %}</strong> {% if LANGUAGE_CODE == 'ar' %}اتصال هاتفي مباشر دون اشتراط حساب أو GPS.{% else %}Direct tel: emergency links accessible on every screen.{% endif %}</li>
+                        <li><i class="bi bi-check2-circle text-success fw-bold me-1"></i> <strong>{% if LANGUAGE_CODE == 'ar' %}خريطة خفيفة:{% else %}Lazy 2D PMTiles Map:{% endif %}</strong> {% if LANGUAGE_CODE == 'ar' %}معالم موثقة مع بديل نصي سريع للشبكات الضعيفة.{% else %}Curated Makkah meeting points with HTML list fallback.{% endif %}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="p-4 rounded-4 bg-white border h-100">
+                <div class="fs-3 text-primary mb-2"><i class="bi bi-pin-map-fill"></i></div>
+                <h5 class="fw-bold">{% if LANGUAGE_CODE == 'ar' %}UC-01 · معالم موثقة{% else %}UC-01 · Verified Places{% endif %}</h5>
+                <p class="small text-muted mb-3">{% if LANGUAGE_CODE == 'ar' %}استعرض نقاط الالتقاء والخدمات الميسرة للكراسي المتحركة مع المصدر وتاريخ التحقق.{% else %}Browse wheelchair-accessible gates and meeting points with explicit source provenance.{% endif %}</p>
+                <a href="{% url 'zones:discover_makkah' %}" class="small fw-bold text-decoration-none">{% if LANGUAGE_CODE == 'ar' %}افتح الدليل النصي ←{% else %}Open HTML Directory &rarr;{% endif %}</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-4 rounded-4 bg-white border h-100">
+                <div class="fs-3 text-success mb-2"><i class="bi bi-qr-code-scan"></i></div>
+                <h5 class="fw-bold">{% if LANGUAGE_CODE == 'ar' %}UC-02 · إنقاذ التائهين{% else %}UC-02 · Lost QR & Elderly{% endif %}</h5>
+                <p class="small text-muted mb-3">{% if LANGUAGE_CODE == 'ar' %}واجهة مبسطة عالية التباين بحجم نص كبير وبطاقة طوارئ محفوظة دون اتصال.{% else %}High-contrast A+ controls, reduced motion, and sw.js cached offline QR card.{% endif %}</p>
+                <a href="{% url 'pwa_shell' %}" class="small fw-bold text-decoration-none">{% if LANGUAGE_CODE == 'ar' %}افتح وضع كبار السن ←{% else %}Launch Elderly Mode &rarr;{% endif %}</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-4 rounded-4 bg-white border h-100">
+                <div class="fs-3 text-danger mb-2"><i class="bi bi-shield-exclamation"></i></div>
+                <h5 class="fw-bold">{% if LANGUAGE_CODE == 'ar' %}UC-03 · اتصال الطوارئ{% else %}UC-03 · Direct SOS{% endif %}</h5>
+                <p class="small text-muted mb-3">{% if LANGUAGE_CODE == 'ar' %}اتصال فوري بالهلال الأحمر 997 والدفاع المدني 998 والأمن 911 مع خيار تنبيه القائد.{% else %}One-tap dialing to 997 Ambulance, 998 Civil Defense, and 911 Security.{% endif %}</p>
+                <a href="#globalSosModal" onclick="openEmergencyModal(); return false;" class="small fw-bold text-danger text-decoration-none">{% if LANGUAGE_CODE == 'ar' %}افتح نافذة الطوارئ ←{% else %}Open SOS Sheet &rarr;{% endif %}</a>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="p-4 rounded-4 bg-white border h-100">
+                <div class="fs-3 text-dark mb-2"><i class="bi bi-people-fill"></i></div>
+                <h5 class="fw-bold">{% if LANGUAGE_CODE == 'ar' %}UC-04 · تنسيق المجموعة{% else %}UC-04 · Group Safety{% endif %}</h5>
+                <p class="small text-muted mb-3">{% if LANGUAGE_CODE == 'ar' %}انضمام برمز الدعوة، سياج جغرافي دائري لنقطة الالتقاء، ومحادثة فورية ثنائية اللغة.{% else %}Join-code onboarding, circular meeting-point geofences, and real-time WebSocket chat.{% endif %}</p>
+                <a href="{% url 'groups:my_group' %}" class="small fw-bold text-decoration-none">{% if LANGUAGE_CODE == 'ar' %}إدارة المجموعة ←{% else %}Open Group Dashboard &rarr;{% endif %}</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,600 @@
+{% load i18n static %}
+<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_CODE == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}Siraaj | Consent-based safety and group coordination{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/siraaj-logo-master-transparent.png' %}">
+
+    <!-- Google Fonts: IBM Plex Sans Arabic, Cairo & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS (RTL aware) -->
+    {% if LANGUAGE_CODE == 'ar' or LANGUAGE_CODE == 'ur' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+    {% else %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    {% endif %}
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <!-- Siraaj shared design tokens -->
+    <style>
+        :root {
+            /* Siraaj neutral palette: green is reserved for external status data. */
+            --dga-green: #334155;
+            --dga-green-dark: #0f172a;
+            --dga-green-hover: #475569;
+            --dga-green-light: #94a3b8;
+            --dga-green-mint: #f1f5f9;
+            --dga-green-sage: #f8fafc;
+            --dga-gold: #C5A059;
+            --dga-gold-light: #FBF4E4;
+            
+            /* Surfaces & Typography */
+            --dga-bg: #F8FAFC;
+            --dga-card-bg: #FFFFFF;
+            --dga-border: #E2E8F0;
+            --dga-border-light: #F1F5F9;
+            --dga-text-primary: #0F172A;
+            --dga-text-muted: #64748B;
+            --dga-text-light: #94A3B8;
+            
+            /* Status / Action */
+            --dga-emergency-red: #DC2626;
+            --dga-warning-amber: #D97706;
+            --dga-info-blue: #0284C7;
+            
+            /* Shadows & Radii */
+            --dga-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+            --dga-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+            --dga-shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
+            --dga-radius-md: 10px;
+            --dga-radius-lg: 14px;
+            --dga-radius-xl: 18px;
+            --dga-radius-pill: 9999px;
+        }
+
+        body {
+            font-family: {% if LANGUAGE_CODE == 'ar' %}'IBM Plex Sans Arabic', 'Cairo', sans-serif{% else %}'Inter', system-ui, sans-serif{% endif %};
+            background-color: var(--dga-bg);
+            color: var(--dga-text-primary);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 1. Shared information ribbon */
+        .dga-gov-ribbon {
+            background-color: #0b2e1b;
+            color: #d1fae5;
+            font-size: 0.8rem;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        .dga-gov-ribbon a {
+            color: #a7f3d0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            font-weight: 500;
+        }
+        .dga-gov-ribbon a:hover {
+            color: #ffffff;
+        }
+        .dga-saudi-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(16, 185, 129, 0.15);
+            padding: 2px 10px;
+            border-radius: var(--dga-radius-pill);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        /* 2. Unified Navigation Header (Figma Hajj Template Standard) */
+        .navbar-dga {
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--dga-border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            padding: 0.65rem 0;
+            transition: all 0.25s ease;
+        }
+        .navbar-brand-dga {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--dga-text-primary);
+        }
+        .brand-logo-container {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--dga-green) 0%, var(--dga-green-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 1.35rem;
+            box-shadow: 0 4px 10px rgba(0, 108, 53, 0.25);
+        }
+        .brand-text-title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: var(--dga-green-dark);
+            line-height: 1.2;
+            letter-spacing: -0.3px;
+        }
+        .brand-text-subtitle {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--dga-text-muted);
+            letter-spacing: 0.3px;
+        }
+        .siraaj-brand-logo {
+            display: block;
+            width: 142px;
+            height: auto;
+            max-height: 54px;
+            object-fit: contain;
+        }
+        .siraaj-footer-logo {
+            display: block;
+            width: 128px;
+            height: auto;
+            max-height: 42px;
+            object-fit: contain;
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 4px 8px;
+        }
+
+        /* Navigation Links & Dropdowns */
+        .navbar-dga .nav-link {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #334155 !important;
+            padding: 0.5rem 0.85rem !important;
+            border-radius: var(--dga-radius-md);
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .navbar-dga .nav-link:hover {
+            color: var(--dga-green) !important;
+            background-color: var(--dga-green-mint);
+        }
+        .navbar-dga .nav-link.active {
+            color: var(--dga-green-dark) !important;
+            background-color: var(--dga-green-mint);
+            font-weight: 700;
+        }
+        .dropdown-menu-dga {
+            border: 1px solid var(--dga-border);
+            border-radius: var(--dga-radius-lg);
+            box-shadow: var(--dga-shadow-lg);
+            padding: 8px;
+            min-width: 250px;
+            margin-top: 8px;
+        }
+        .dropdown-menu-dga .dropdown-item {
+            border-radius: var(--dga-radius-md);
+            padding: 8px 12px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #334155;
+            transition: all 0.15s ease;
+        }
+        .dropdown-menu-dga .dropdown-item:hover {
+            background-color: var(--dga-green-mint);
+            color: var(--dga-green);
+        }
+
+        /* Interactive Action Buttons */
+        .btn-dga-primary {
+            background-color: var(--dga-green);
+            color: #ffffff;
+            font-weight: 700;
+            border-radius: var(--dga-radius-pill);
+            padding: 8px 20px;
+            border: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 8px rgba(0, 108, 53, 0.2);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-dga-primary:hover {
+            background-color: var(--dga-green-hover);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 12px rgba(0, 108, 53, 0.28);
+        }
+        .btn-dga-outline {
+            border: 1.5px solid var(--dga-border);
+            background: #ffffff;
+            color: #334155;
+            font-weight: 600;
+            border-radius: var(--dga-radius-pill);
+            padding: 7px 18px;
+            transition: all 0.18s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-dga-outline:hover {
+            border-color: var(--dga-green);
+            color: var(--dga-green);
+            background-color: var(--dga-green-mint);
+        }
+        
+        /* Interactive SOS Action Button */
+        .btn-dga-sos {
+            background-color: var(--dga-emergency-red);
+            color: #ffffff !important;
+            font-weight: 800;
+            border-radius: var(--dga-radius-pill);
+            padding: 7px 18px;
+            border: none;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+            animation: dga-sos-pulse 2.2s infinite;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+        @keyframes dga-sos-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        /* National Card Standards */
+        .dga-card {
+            background: var(--dga-card-bg);
+            border: 1px solid var(--dga-border);
+            border-radius: var(--dga-radius-lg);
+            box-shadow: var(--dga-shadow-sm);
+            transition: all 0.25s ease;
+        }
+        .dga-card:hover {
+            box-shadow: var(--dga-shadow);
+            border-color: #cbd5e1;
+        }
+
+        /* 3. National Platform Footer */
+        .dga-footer {
+            background-color: #0b1f14;
+            color: #cbd5e1;
+            padding: 48px 0 24px 0;
+            margin-top: auto;
+            border-top: 3px solid var(--dga-green);
+        }
+        .dga-footer a {
+            color: #94a3b8;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+        .dga-footer a:hover {
+            color: #34d399;
+        }
+        .dga-footer p.text-muted {
+            color: #cbd5e1 !important;
+        }
+
+        /* Search Modal Hotkey Badge */
+        .search-badge {
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            font-weight: 700;
+        }
+
+        /* Shared Siraaj surface: the same calm white / charcoal language as the explorer. */
+        body.dga-site-shell { background: #f8fafc; color: #0f172a; }
+        body.dga-site-shell .navbar-dga { background: rgba(255,255,255,.96); border-bottom: 1px solid #e2e8f0; box-shadow: 0 8px 24px rgba(15,23,42,.06); padding: .7rem 0; }
+        body.dga-site-shell .brand-logo-container { background: #0f172a; color: #fff; border-radius: 12px; box-shadow: 0 8px 18px rgba(15,23,42,.18); }
+        body.dga-site-shell .brand-text-title { color: #0f172a; }
+        body.dga-site-shell .navbar-dga .nav-link { color: #475569 !important; }
+        body.dga-site-shell .navbar-dga .nav-link:hover,
+        body.dga-site-shell .navbar-dga .nav-link.active { color: #0f172a !important; background: #f1f5f9; }
+        body.dga-site-shell .navbar-dga .nav-link i { color: #64748b; }
+        body.dga-site-shell .btn-dga-outline { color: #334155; border-color: #e2e8f0; }
+        body.dga-site-shell .btn-dga-outline:hover { color: #0f172a; border-color: #94a3b8; background: #f8fafc; }
+        body.dga-site-shell .btn-dga-primary { background: #0f172a; box-shadow: 0 8px 18px rgba(15,23,42,.16); }
+        body.dga-site-shell .btn-dga-primary:hover { background: #334155; }
+        body.dga-site-shell .dga-card,
+        body.dga-site-shell .card,
+        body.dga-site-shell .list-group { border-color: #e2e8f0; box-shadow: 0 8px 24px rgba(15,23,42,.05); }
+        body.dga-site-shell .dga-card:hover { border-color: #cbd5e1; box-shadow: 0 14px 30px rgba(15,23,42,.08); }
+        body.dga-site-shell .bg-success,
+        body.dga-site-shell .text-success { --bs-success: #475569; }
+        body.dga-site-shell .dga-footer { background: #0f172a; border-top: 3px solid #334155; }
+        body.dga-site-shell .dga-footer a:hover { color: #fff; }
+        body.dga-site-shell main > .container,
+        body.dga-site-shell main > .container-fluid { padding-top: 2rem; padding-bottom: 3rem; }
+        body.dga-site-shell h1, body.dga-site-shell h2, body.dga-site-shell h3 { letter-spacing: -.025em; }
+        body.dga-site-shell .form-control, body.dga-site-shell .form-select { border-color: #cbd5e1; border-radius: 10px; }
+        body.dga-site-shell .form-control:focus, body.dga-site-shell .form-select:focus { border-color: #64748b; box-shadow: 0 0 0 .2rem rgba(100,116,139,.16); }
+        body.dga-site-shell .alert { border-radius: 12px; }
+        body.dga-site-shell .table { --bs-table-striped-bg: #f8fafc; }
+        body.dga-site-shell .badge.bg-success { background-color: #475569 !important; }
+        @media (max-width: 991px) { body.dga-site-shell .navbar-dga .navbar-collapse { background:#fff; border-top:1px solid #e2e8f0; margin-top:.7rem !important; padding-top:.7rem; } }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100 dga-site-shell">
+
+<body class="d-flex flex-column min-vh-100 dga-site-shell">
+
+    <nav class="navbar navbar-expand-lg navbar-dga sticky-top">
+        <div class="container-fluid px-3 px-lg-4">
+            <a class="navbar-brand-dga" href="{% url 'home' %}">
+                <img class="siraaj-brand-logo" src="{% static 'images/siraaj-logo-master-transparent.png' %}" alt="Siraaj | سراج">
+            </a>
+
+            <button class="navbar-toggler border-0 shadow-none p-2" type="button" data-bs-toggle="collapse" data-bs-target="#dgaNavbar" aria-label="Toggle navigation">
+                <i class="bi bi-list fs-2 text-dark"></i>
+            </button>
+
+            <form action="{% url 'set_language' %}" method="post" class="d-lg-none ms-auto me-2 mobile-language-switch">
+                {% csrf_token %}<input name="next" type="hidden" value="{{ request.get_full_path }}">
+                <button type="submit" name="language" value="{% if LANGUAGE_CODE == 'ar' %}en{% else %}ar{% endif %}" class="btn btn-dga-outline py-2 px-3">
+                    {% if LANGUAGE_CODE == 'ar' %}English{% else %}العربية{% endif %}
+                </button>
+            </form>
+
+            <div class="collapse navbar-collapse mt-3 mt-lg-0" id="dgaNavbar">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/' or request.path == '/home/' %}active{% endif %}" href="{% url 'home' %}">
+                            <i class="bi bi-house-door"></i> {% if LANGUAGE_CODE == 'ar' %}الرئيسية{% else %}Home{% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/zones/map/' in request.path %}active{% endif %}" href="{% url 'zones:live_map' %}">
+                            <i class="bi bi-map"></i> {% if LANGUAGE_CODE == 'ar' %}خريطة مكة 2D{% else %}2D Makkah Map{% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/zones/discover/' in request.path %}active{% endif %}" href="{% url 'zones:discover_makkah' %}">
+                            <i class="bi bi-compass"></i> {% if LANGUAGE_CODE == 'ar' %}نقاط الالتقاء{% else %}Meeting Points{% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/groups/my-group/' in request.path %}active{% endif %}" href="{% url 'groups:my_group' %}">
+                            <i class="bi bi-people"></i> {% if LANGUAGE_CODE == 'ar' %}مجموعتي{% else %}My Group{% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/app/' in request.path %}active{% endif %}" href="{% url 'pwa_shell' %}">
+                            <i class="bi bi-universal-access-circle"></i> {% if LANGUAGE_CODE == 'ar' %}وضع كبار السن وQR{% else %}Elderly Mode & QR{% endif %}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/groups/lost-pilgrim/' in request.path %}active{% endif %}" href="{% url 'groups:lost_pilgrim' %}">
+                            <i class="bi bi-qr-code-scan"></i> {% if LANGUAGE_CODE == 'ar' %}مساعدة تائه{% else %}Lost Pilgrim QR{% endif %}
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center flex-wrap gap-2 pt-2 pt-lg-0">
+                    <div class="dropdown">
+                        <button class="btn btn-dga-outline py-2 px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-translate"></i>
+                            {% if LANGUAGE_CODE == 'ar' %}العربية{% else %}English{% endif %}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dga dropdown-menu-end shadow">
+                            <form action="{% url 'set_language' %}" method="post">
+                                {% csrf_token %}
+                                <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                                <li><button type="submit" name="language" value="ar" class="dropdown-item {% if LANGUAGE_CODE == 'ar' %}active{% endif %}">العربية (Arabic)</button></li>
+                                <li><button type="submit" name="language" value="en" class="dropdown-item {% if LANGUAGE_CODE == 'en' %}active{% endif %}">English</button></li>
+                            </form>
+                        </ul>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                    <div class="dropdown">
+                        <button class="btn btn-dga-outline py-2 px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle text-success"></i>
+                            <span class="small fw-bold">{{ user.username|truncatechars:12 }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dga dropdown-menu-end shadow">
+                            <li><a class="dropdown-item" href="{% url 'accounts:pilgrim_portal' %}"><i class="bi bi-person-badge me-2"></i>{% if LANGUAGE_CODE == 'ar' %}بطاقتي وبوابتي{% else %}My Portal & QR{% endif %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-gear me-2"></i>{% if LANGUAGE_CODE == 'ar' %}الملف الشخصي والخصوصية{% else %}Profile & PDPL Settings{% endif %}</a></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
+                                <form action="{% url 'accounts:logout' %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>{% if LANGUAGE_CODE == 'ar' %}تسجيل الخروج{% else %}Log out{% endif %}</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-dga-outline py-2 px-3">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>{% if LANGUAGE_CODE == 'ar' %}تسجيل الدخول{% else %}Log in{% endif %}</span>
+                    </a>
+                    {% endif %}
+
+                    <button type="button" class="btn btn-dga-sos" onclick="openEmergencyModal()">
+                        <i class="bi bi-shield-exclamation"></i>
+                        <span>{% if LANGUAGE_CODE == 'ar' %}طوارئ SOS{% else %}Emergency SOS{% endif %}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="dga-footer">
+        <div class="container px-3 px-lg-4">
+            <div class="row g-4 mb-4">
+                <div class="col-lg-5 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <img class="siraaj-footer-logo" src="{% static 'images/siraaj-logo-master-transparent.png' %}" alt="Siraaj | سراج">
+                    </div>
+                    <p class="small text-muted mb-0">
+                        {% if LANGUAGE_CODE == 'ar' %}رفيق ويب خفيف ومبني على الموافقة الصريحة (PDPL) لإبقاء مجموعات المعتمرين والحجاج متصلة وآمنة في مكة المكرمة دون تثبيت تطبيق.{% else %}Consent-based web companion for keeping pilgrim groups safe and connected in Makkah under Saudi PDPL without app installation.{% endif %}
+                    </p>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold text-white mb-3">{% if LANGUAGE_CODE == 'ar' %}الخدمات الأساسية{% else %}Core Services{% endif %}</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+                        <li><a href="{% url 'zones:live_map' %}">{% if LANGUAGE_CODE == 'ar' %}خريطة نقاط الالتقاء 2D{% else %}2D Meeting-Point Map{% endif %}</a></li>
+                        <li><a href="{% url 'groups:my_group' %}">{% if LANGUAGE_CODE == 'ar' %}سلامة المجموعة ومشاركة الموقع{% else %}Group Safety & Consent{% endif %}</a></li>
+                        <li><a href="{% url 'pwa_shell' %}">{% if LANGUAGE_CODE == 'ar' %}وضع كبار السن والبطاقة دون اتصال{% else %}Elderly Mode & Offline Card{% endif %}</a></li>
+                        <li><a href="{% url 'groups:lost_pilgrim' %}">{% if LANGUAGE_CODE == 'ar' %}استرجاع التائه عبر QR{% else %}Lost-Pilgrim QR Lookup{% endif %}</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-12">
+                    <h6 class="fw-bold text-white mb-3">{% if LANGUAGE_CODE == 'ar' %}أرقام الطوارئ الرسمية المباشرة{% else %}Direct Official Emergency Numbers{% endif %}</h6>
+                    <div class="row g-2">
+                        <div class="col-4"><a href="tel:911" class="d-block p-2 rounded-3 bg-dark border border-secondary text-center text-decoration-none"><div class="text-danger fw-bold fs-5">911</div><div class="small text-white-50">{% if LANGUAGE_CODE == 'ar' %}الأمن{% else %}Security{% endif %}</div></a></div>
+                        <div class="col-4"><a href="tel:997" class="d-block p-2 rounded-3 bg-dark border border-secondary text-center text-decoration-none"><div class="text-warning fw-bold fs-5">997</div><div class="small text-white-50">{% if LANGUAGE_CODE == 'ar' %}الإسعاف{% else %}Ambulance{% endif %}</div></a></div>
+                        <div class="col-4"><a href="tel:998" class="d-block p-2 rounded-3 bg-dark border border-secondary text-center text-decoration-none"><div class="text-info fw-bold fs-5">998</div><div class="small text-white-50">{% if LANGUAGE_CODE == 'ar' %}الدفاع المدني{% else %}Civil Defense{% endif %}</div></a></div>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary my-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
+                <div>&copy; 2026 King Saud University (CCIS — IS 498 Track A) | Siraaj</div>
+                <div>{% if LANGUAGE_CODE == 'ar' %}نموذج أكاديمي مستقل — مكمل لمنصتي نسك وخرائط جوجل{% else %}Independent academic prototype complementing Nusuk & Google Maps{% endif %}</div>
+            </div>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="globalSosModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header bg-danger text-white border-0 py-3">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-exclamation fs-4"></i>
+                        <span>{% if LANGUAGE_CODE == 'ar' %}اتصال طوارئ فوري وتنبيه القائد (SOS){% else %}Immediate Emergency Dial & Leader Alert (SOS){% endif %}</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <p class="small fw-bold text-dark mb-2">{% if LANGUAGE_CODE == 'ar' %}اتصال هاتفي فوري بدون تسجيل دخول أو GPS:{% else %}Zero-gate one-tap native phone call (no login or GPS needed):{% endif %}</p>
+                    <div class="d-grid gap-2 d-sm-flex justify-content-center mb-4">
+                        <a href="tel:911" class="btn btn-danger fw-bold px-3 py-2 rounded-3"><i class="bi bi-telephone-fill me-1"></i> 911 {% if LANGUAGE_CODE == 'ar' %}طوارئ وأمن{% else %}Security{% endif %}</a>
+                        <a href="tel:997" class="btn btn-warning fw-bold text-dark px-3 py-2 rounded-3"><i class="bi bi-heart-pulse-fill me-1"></i> 997 {% if LANGUAGE_CODE == 'ar' %}إسعاف{% else %}Ambulance{% endif %}</a>
+                        <a href="tel:998" class="btn btn-dark fw-bold px-3 py-2 rounded-3"><i class="bi bi-fire me-1"></i> 998 {% if LANGUAGE_CODE == 'ar' %}دفاع مدني{% else %}Civil Defense{% endif %}</a>
+                    </div>
+                    <hr>
+                    <p class="text-muted small mb-3">
+                        {% if LANGUAGE_CODE == 'ar' %}لأعضاء المجموعات المسجلين: تنبيه قائد المجموعة وتسجيل الحالة:{% else %}For signed-in group members: alert your group leader & log status:{% endif %}
+                    </p>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-danger w-100 p-2 rounded-3 fw-bold" onclick="sendGlobalSos('MEDICAL', '997')">
+                                {% if LANGUAGE_CODE == 'ar' %}حالة طبية (997){% else %}Medical (997){% endif %}
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary w-100 p-2 rounded-3 fw-bold" onclick="sendGlobalSos('LOST', '911')">
+                                {% if LANGUAGE_CODE == 'ar' %}انفصال عن المجموعة{% else %}Separated / Lost{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                    <div id="sos-dispatch-status" class="alert alert-success d-none mt-3 text-start small fw-bold"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        function getCsrfToken() {
+            const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+        function openEmergencyModal() {
+            new bootstrap.Modal(document.getElementById('globalSosModal')).show();
+        }
+        function sendGlobalSos(category, number) {
+            const statusBox = document.getElementById('sos-dispatch-status');
+            statusBox.classList.remove('d-none');
+            statusBox.className = 'alert alert-info mt-3 text-start small fw-bold';
+            statusBox.textContent = document.documentElement.lang.startsWith('ar')
+                ? 'جاري تسجيل تنبيه المجموعة...'
+                : 'Recording group emergency alert...';
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => dispatchSosPayload(category, number, pos.coords.latitude, pos.coords.longitude),
+                    () => dispatchSosPayload(category, number, null, null),
+                    { timeout: 5000 }
+                );
+            } else {
+                dispatchSosPayload(category, number, null, null);
+            }
+        }
+        function dispatchSosPayload(category, number, lat, lng) {
+            const payload = { category: category };
+            if (lat !== null && lng !== null) { payload.lat = lat; payload.lng = lng; }
+            fetch('/safety/api/trigger-sos/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Sign in with device location to notify group leader, or use the direct 911/997/998 buttons above.');
+                return data;
+            })
+            .then(data => {
+                const statusBox = document.getElementById('sos-dispatch-status');
+                statusBox.className = 'alert alert-success mt-3 text-start small fw-bold';
+                const arPage = document.documentElement.lang.startsWith('ar');
+                const leaderLink = data.group_leader_call_url
+                    ? ` <a class="btn btn-sm btn-outline-success ms-2" href="${data.group_leader_call_url}">${arPage ? 'اتصال بقائد المجموعة' : 'Call group leader'}</a>`
+                    : '';
+                statusBox.innerHTML = (arPage ? 'تم تسجيل البلاغ #' : 'Alert recorded #') + data.incident_id +
+                    ` <button class="btn btn-sm btn-danger ms-2" type="button" onclick="confirmEmergencyCall(${data.incident_id}, '${data.emergency_call_url}')">${arPage ? 'اتصال' : 'Dial'} ${data.emergency_number}</button>` +
+                    leaderLink +
+                    `<div class="small mt-2">${data.call_disclaimer || ''}</div>`;
+            })
+            .catch(err => {
+                const statusBox = document.getElementById('sos-dispatch-status');
+                statusBox.className = 'alert alert-warning mt-3 text-start small fw-bold';
+                statusBox.textContent = err.message;
+            });
+        }
+        async function confirmEmergencyCall(incidentId, callUrl) {
+            try {
+                const response = await fetch(`/safety/api/incidents/${incidentId}/call-intent/`, {
+                    method: 'POST', headers: { 'X-CSRFToken': getCsrfToken() }, credentials: 'same-origin'
+                });
+                const data = await response.json();
+                window.location.href = data.call_url || callUrl;
+            } catch (_) {
+                window.location.href = callUrl;
+            }
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

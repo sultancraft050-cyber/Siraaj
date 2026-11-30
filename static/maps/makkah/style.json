@@ -1,0 +1,25 @@
+{
+  "version": 8,
+  "name": "Siraaj Makkah Local PMTiles",
+  "glyphs": "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+  "sources": {
+    "siraaj-basemap": {
+      "type": "vector",
+      "url": "pmtiles:///zones/api/map-tiles/makkah.pmtiles"
+    }
+  },
+  "layers": [
+    {"id":"background","type":"background","paint":{"background-color":"#f7f9f7"}},
+    {"id":"water","type":"fill","source":"siraaj-basemap","source-layer":"water","paint":{"fill-color":"#eaf5fb"}},
+    {"id":"landuse","type":"fill","source":"siraaj-basemap","source-layer":"landuse","paint":{"fill-color":"#f4f7f3","fill-opacity":0.7}},
+    {"id":"buildings","type":"fill","source":"siraaj-basemap","source-layer":"buildings","paint":{"fill-color":"#eef2ef","fill-outline-color":"#dfe7e1"}},
+    {"id":"roads","type":"line","source":"siraaj-basemap","source-layer":"roads","paint":{"line-color":"#d7ded9","line-width":["interpolate",["linear"],["zoom"],10,0.7,15,5]}},
+    {"id":"road-labels","type":"symbol","source":"siraaj-basemap","source-layer":"roads","minzoom":11,"layout":{"symbol-placement":"line","text-field":["coalesce",["get","name:en"],["get","name:latin"]],"text-size":["interpolate",["linear"],["zoom"],11,9,15,13],"text-allow-overlap":false},"paint":{"text-color":"#33423a","text-halo-color":"#ffffff","text-halo-width":2}},
+    {"id":"place-labels","type":"symbol","source":"siraaj-basemap","source-layer":"places","layout":{"text-field":["coalesce",["get","name:en"],["get","name"]],"text-size":["interpolate",["linear"],["zoom"],10,10,15,15],"text-allow-overlap":false},"paint":{"text-color":"#26362d","text-halo-color":"#ffffff","text-halo-width":2}},
+    {"id":"poi-labels","type":"symbol","source":"siraaj-basemap","source-layer":"pois","minzoom":13,"layout":{"text-field":["coalesce",["get","name:en"],["get","name"]],"text-size":11,"text-allow-overlap":false},"paint":{"text-color":"#3d4c43","text-halo-color":"#ffffff","text-halo-width":2}},
+    {"id":"boundaries","type":"line","source":"siraaj-basemap","source-layer":"boundaries","paint":{"line-color":"#b8c9bf","line-width":1}}
+  ],
+  "metadata": {
+    "siraaj": {"provider":"protomaps-local","archive":"makkah.pmtiles","build_date":"20261031","minzoom":10,"maxzoom":15,"sha256":"75f4c59ef64617bdcfdb89d4f0ed604a51e602280099b94677e76c9d1e53eecd","attribution":"© OpenStreetMap contributors · Protomaps"}
+  }
+}
